@@ -296,7 +296,18 @@
   @media (max-width: 767px) {
     .chatbot { right: 0.75rem; bottom: 0.75rem; }
     .chatbot-toggle { width: 54px; height: 54px; }
-    .chatbot-window { width: min(370px, calc(100vw - 1.5rem)); }
+    .chatbot-window {
+      display: flex;
+      flex-direction: column;
+      width: min(370px, calc(100vw - 1.5rem));
+      max-height: calc(100dvh - 5rem);
+    }
+    .chatbot-messages {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: none;
+    }
+    body.chatbot-open .social-aside { visibility: hidden; }
   }
 
   @media (max-width: 767px) {
@@ -1139,12 +1150,14 @@
 
   function openChat() {
     chatbotWindow.hidden = false;
+    document.body.classList.add('chatbot-open');
     chatbotToggle.setAttribute('aria-expanded', 'true');
     chatbotInput.focus();
   }
 
   function closeChat() {
     chatbotWindow.hidden = true;
+    document.body.classList.remove('chatbot-open');
     chatbotToggle.setAttribute('aria-expanded', 'false');
   }
 
