@@ -11,7 +11,7 @@ app.use(helmet())
 app.use(express.json({ limit: "10kb" }))
 app.use(
   cors({
-    origin: process.env.ALLOWED_ORIGIN
+    origin: process.env.ALLOWED_ORIGIN && process.env.ALLOWED_ORIGIN !== "*"
       ? process.env.ALLOWED_ORIGIN.split(",").map(s => s.trim())
       : "*",
     methods: ["GET", "POST"]
@@ -21,9 +21,12 @@ app.use(
 // ---------- DATABASE ----------
 const db = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
+   port: process.env.DB_PORT || "3306",
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD || "",
   database: process.env.DB_NAME || "aqal_agency",
+  allowPublicKeyRetrieval:process.env.DB_ALLOW_PK === "true",
+  ssl: process.env.DB_SSL === "true" ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
   waitForConnections: true,
   connectionLimit: 10
 })
