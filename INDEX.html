@@ -876,22 +876,21 @@
           </div>
         </div>
         <!-- Right: form -->
-        <form id="contact-form" class="glass-effect p-8 rounded-3xl border border-outline-variant/40 space-y-6" action="https://mkhadar.app.n8n.cloud/webhook-test/contact-form-submission" method="POST">
-          <input type="hidden" name="access_key" value="5a6b6907-8394-4377-a281-d888ffde2baa">
+        <form id="contact-form" class="glass-effect p-8 rounded-3xl border border-outline-variant/40 space-y-6">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="space-y-1">
-              <label class="font-label-md text-xs text-on-surface-variant">FULL NAME</label>
-              <input class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all" placeholder="Muhammed Khadar" type="text" required/>
+              <label class="font-label-md text-xs text-on-surface-variant" for="fullName">FULL NAME</label>
+              <input id="fullName" name="fullName" class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all" placeholder="Muhammed Khadar" type="text" required/>
             </div>
             <div class="space-y-1">
-              <label class="font-label-md text-xs text-on-surface-variant">EMAIL ADDRESS</label>
-              <input class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all" placeholder="muhammed@aqal.agency" type="email" required/>
+              <label class="font-label-md text-xs text-on-surface-variant" for="email">EMAIL ADDRESS</label>
+              <input id="email" name="email" class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all" placeholder="muhammed@aqal.agency" type="email" required/>
             </div>
           </div>
           <div class="space-y-1">
-            <label class="font-label-md text-xs text-on-surface-variant">SERVICE OF INTEREST</label>
-            <select class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all appearance-none cursor-pointer">
-              <option disabled selected>Choose a Service</option>
+            <label class="font-label-md text-xs text-on-surface-variant" for="service">SERVICE OF INTEREST</label>
+            <select id="service" name="service" class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all appearance-none cursor-pointer" required>
+              <option value="" disabled selected>Choose a Service</option>
               <option>Social Media Management</option>
               <option>Graphic Design</option>
               <option>Video Creation</option>
@@ -901,15 +900,15 @@
             </select>
           </div>
           <div class="space-y-1">
-            <label class="font-label-md text-xs text-on-surface-variant">MESSAGE</label>
-            <textarea class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all resize-none" placeholder="Tell us about your project..." rows="3" required></textarea>
+            <label class="font-label-md text-xs text-on-surface-variant" for="message">MESSAGE</label>
+            <textarea id="message" name="message" class="w-full bg-transparent border-b border-outline-variant py-3 focus:outline-none focus:border-secondary transition-all resize-none" placeholder="Tell us about your project..." rows="3" required></textarea>
           </div>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px]" />
           <button id="contact-submit" class="w-full bg-primary-container text-on-primary py-4 rounded-xl font-label-md hover:bg-primary transition-all shadow-lg flex items-center justify-center gap-2" type="submit">
             Send Message
             <span class="material-symbols-outlined text-[18px]">send</span>
           </button>
-          <div id="form-success-message" class="hidden rounded-xl border border-secondary/20 bg-secondary/10 px-4 py-3 text-sm font-medium text-secondary">
-            Thank you for your submission. We will contact you within 24 hours.
+          <div id="form-status" class="hidden whitespace-pre-line rounded-xl border px-4 py-3 text-sm font-medium" role="status" aria-live="polite">
           </div>
         </form>
       </div>
@@ -1010,29 +1009,50 @@
 </div>
 
 <script>
+  const API_URL = 'http://aqal-api.onrender.com/api/contact';
   const contactForm = document.getElementById('contact-form');
   const contactSubmit = document.getElementById('contact-submit');
-  const formSuccessMessage = document.getElementById('form-success-message');
+  const formStatus = document.getElementById('form-status');
 
-  if (contactForm && contactSubmit && formSuccessMessage) {
+  if (contactForm && contactSubmit && formStatus) {
     contactForm.addEventListener('submit', async function (event) {
       event.preventDefault();
 
       contactSubmit.disabled = true;
       contactSubmit.innerHTML = 'Sending...';
 
-      const formData = new FormData(contactForm);
+      const payload = {
+        fullName: contactForm.querySelector('#fullName').value,
+        email: contactForm.querySelector('#email').value,
+        service: contactForm.querySelector('#service').value,
+        message: contactForm.querySelector('#message').value,
+        website: contactForm.querySelector('#website').value
+      };
 
       try {
-        await fetch(contactForm.action, {
+        const response = await fetch(API_URL, {
           method: 'POST',
-          body: formData
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         });
+        const data = await response.json();
+
+        formStatus.classList.remove('hidden', 'border-secondary/20', 'bg-secondary/10', 'text-secondary', 'border-red-500/20', 'bg-red-500/10', 'text-red-500');
+        if (data.success) {
+          formStatus.textContent = data.message || 'Thank you for your submission.';
+          formStatus.classList.add('border-secondary/20', 'bg-secondary/10', 'text-secondary');
+          contactForm.reset();
+        } else {
+          formStatus.textContent = data.errors
+            ? Object.values(data.errors).join('\n')
+            : data.message || 'Something went wrong. Please try again.';
+          formStatus.classList.add('border-red-500/20', 'bg-red-500/10', 'text-red-500');
+        }
       } catch (error) {
-        console.log('Form submission message displayed locally.', error);
+        formStatus.textContent = 'Could not reach the server. Please try again.';
+        formStatus.classList.remove('hidden', 'border-secondary/20', 'bg-secondary/10', 'text-secondary');
+        formStatus.classList.add('border-red-500/20', 'bg-red-500/10', 'text-red-500');
       } finally {
-        contactForm.reset();
-        formSuccessMessage.classList.remove('hidden');
         contactSubmit.disabled = false;
         contactSubmit.innerHTML = 'Send Message <span class="material-symbols-outlined text-[18px]">send</span>';
       }
